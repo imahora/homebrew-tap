@@ -1,0 +1,17 @@
+{
+  "place": {
+    "text": "Place (an imahora.com address; empty = where you are)",
+    "type": "textbox",
+    "value": ""
+  },
+  "placeHelp": {
+    "type": "label",
+    "value": "To show another place, choose it on imahora.com and paste the address from your browser."
+  },
+  "clock": {
+    "text": "Clock",
+    "type": "dropdown",
+    "value": 0,
+    "items": ["Automatic", "24-hour", "12-hour"]
+  }
+}

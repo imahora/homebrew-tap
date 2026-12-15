@@ -1,0 +1,16 @@
+imahora screen saver
+Copyright 2026 imahora
+
+This product includes software derived from WebViewScreenSaver 2.5
+(https://github.com/liquidx/webviewscreensaver), Copyright 2010-2025 Alastair Tse
+and contributors, licensed under the Apache License, Version 2.0.
+
+Changes made by imahora (December 2026), also noted at the top of each changed file:
+- IMHScreenSaverView.h/.m (from WebViewScreenSaverView.h/.m): one fixed address
+  (https://imahora.com/) built from two options instead of a list of URLs; class and
+  notification names prefixed; the navigation decision handler is called once; failed
+  loads are retried every minute; the macOS 26 black screen of WebViewScreenSaver
+  (issue #97) is avoided; the file logger is removed.
+- IMHWebViewPrivate.h/.m (from WKWebViewPrivate.h/.m): method prefix changed.
+- IMHOptionsSheet.h/.m: new, the Options sheet built in code instead of ConfigureSheet.xib.
+- Info.plist: new bundle identifier, name and address.

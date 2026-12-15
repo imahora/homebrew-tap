@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.2.1.0",
+  "Title": "imahora",
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": "preview.gif",
+  "Desc": "The exact time over the live sky of the place where you are: sun, moon, stars and weather where they really are. Needs an internet connection. Free, by imahora.com.",
+  "Author": "imahora",
+  "License": "Free to use. imahora.com terms apply.",
+  "Contact": "https://imahora.com/",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "",
+  "IsAbsolutePath": false
+}

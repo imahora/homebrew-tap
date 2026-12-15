@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>imahora</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a0a0a; overflow: hidden; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    /* A wallpaper is for looking at: the sky gets no mouse, so no hover and no clicks. */
+    iframe { pointer-events: none; }
+  </style>
+</head>
+<body>
+  <iframe id="sky" title="imahora, the exact time over the live sky"></iframe>
+  <script>
+    // imahora wallpaper for Lively Wallpaper: https://imahora.com full screen, in a frame.
+    // Settings (LivelyProperties.json): the place, as an imahora.com address (empty: where you are), and the clock.
+    // kiosk: no buttons to tap. utm_*: imahora counts visits from Lively apart from the others.
+    'use strict';
+    const BASE = 'https://imahora.com/';
+    const SOURCE = 'kiosk&utm_source=lively&utm_medium=wallpaper';
+    const PLACE_KEYS = ['lat', 'lon', 'name', 'tz', 'lang'];
+    const CLOCKS = ['', '24', '12'];                 // dropdown index: automatic, 24-hour, 12-hour
+    const settings = { place: '', clock: 0 };
+    const sky = document.getElementById('sky');
+
+    // The place carried by an imahora.com address (lat and lon at least), as query parameters; null otherwise.
+    function placeParams(text) {
+      text = String(text || '').trim();
+      if (!text) return null;
+      let url;
+      try { url = new URL(/^[a-z]+:\/\//i.test(text) ? text : 'https://' + text); } catch (e) { return null; }
+      if (!/(^|\.)imahora\.com$/i.test(url.hostname)) return null;
+      const out = new URLSearchParams();
+      for (const key of PLACE_KEYS) {
+        const value = url.searchParams.get(key);
+        if (value) out.set(key, value.slice(0, 80));
+      }
+      const lat = parseFloat(out.get('lat')), lon = parseFloat(out.get('lon'));
+      return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? out : null;
+    }
+
+    function address() {
+      const query = placeParams(settings.place) || new URLSearchParams();
+      const clock = CLOCKS[settings.clock] || '';
+      if (clock) query.set('clock', clock);
+      const own = query.toString();
+      return BASE + '?' + (own ? own + '&' : '') + SOURCE;
+    }
+
+    let shown = '', timer = 0;
+    function show() {
+      const next = address();
+      if (next !== shown) { shown = next; sky.src = next; }
+    }
+    // The text box sends every key stroke: wait until the typing stops.
+    function showSoon(ms) { clearTimeout(timer); timer = setTimeout(show, ms); }
+
+    // Called by Lively once per setting when the wallpaper starts, then at every change.
+    window.livelyPropertyListener = function (name, value) {
+      if (name === 'place') { settings.place = value; showSoon(800); }
+      else if (name === 'clock') { settings.clock = Number(value) || 0; showSoon(100); }
+    };
+
+    // Outside Lively (a browser), or if Lively sends nothing: the defaults.
+    showSoon(400);
+  </script>
+</body>
+</html>

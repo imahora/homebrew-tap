@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>imahora</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.imahora.screensaver</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>imahora</string>
+	<key>CFBundleDisplayName</key>
+	<string>imahora</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>11.0</string>
+	<key>NSPrincipalClass</key>
+	<string>IMHScreenSaverView</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 imahora. Based on WebViewScreenSaver by Alastair Tse and contributors, Apache License 2.0.</string>
+	<key>IMHAddress</key>
+	<string>https://imahora.com/</string>
+	<key>IMHSource</key>
+	<string>kiosk&amp;utm_source=mac-screensaver&amp;utm_medium=screensaver</string>
+</dict>
+</plist>

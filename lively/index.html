@@ -6,26 +6,70 @@
   <title>imahora</title>
   <style>
     html, body { margin: 0; height: 100%; background: #0a0a0a; overflow: hidden; }
-    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    /* --top, --right, --bottom, --left: the strip of the screen under the taskbar, set by fitWorkArea() below. */
+    iframe {
+      position: absolute; display: block; border: 0;
+      top: var(--top, 0px); left: var(--left, 0px);
+      width: calc(100% - var(--left, 0px) - var(--right, 0px));
+      height: calc(100% - var(--top, 0px) - var(--bottom, 0px));
+    }
     /* A wallpaper is for looking at: the sky gets no mouse, so no hover and no clicks. */
     iframe { pointer-events: none; }
   </style>
 </head>
 <body>
   <iframe id="sky" title="imahora, the exact time over the live sky"></iframe>
+  <script src="cities.js"></script>
   <script>
-    // imahora wallpaper for Lively Wallpaper: https://imahora.com full screen, in a frame.
-    // Settings (LivelyProperties.json): the place, as an imahora.com address (empty: where you are), and the clock.
-    // kiosk: no buttons to tap. utm_*: imahora counts visits from Lively apart from the others.
     'use strict';
     const BASE = 'https://imahora.com/';
     const SOURCE = 'kiosk&utm_source=lively&utm_medium=wallpaper';
-    const PLACE_KEYS = ['lat', 'lon', 'name', 'tz', 'lang'];
+    // No 'lang': the wallpaper speaks the language of Windows, whatever page the address was copied from.
+    const PLACE_KEYS = ['lat', 'lon', 'name', 'tz'];
+    const LANGUAGES = ['en', 'es', 'pt', 'fr', 'de', 'it', 'ja', 'ko', 'zh-hans', 'zh-hant', 'ru', 'ar', 'tr', 'id'];
     const CLOCKS = ['', '24', '12'];                 // dropdown index: automatic, 24-hour, 12-hour
+    const CITIES = window.IMAHORA_CITIES || { zones: [], cities: {} };
     const settings = { place: '', clock: 0 };
     const sky = document.getElementById('sky');
 
-    // The place carried by an imahora.com address (lat and lon at least), as query parameters; null otherwise.
+    // The site's own rule (js/language.js): the first language of the system that imahora speaks, else English.
+    function languageCode(code) {
+      const k = String(code || '').toLowerCase().replace(/_/g, '-');
+      if (LANGUAGES.includes(k)) return k;
+      if (k.startsWith('zh')) {
+        if (/^zh-hant/.test(k)) return 'zh-hant';
+        if (/^zh-hans/.test(k)) return 'zh-hans';
+        return /^zh-(tw|hk|mo)/.test(k) ? 'zh-hant' : 'zh-hans';
+      }
+      return LANGUAGES.includes(k.slice(0, 2)) ? k.slice(0, 2) : null;
+    }
+    function systemLanguage() {
+      let list = [];
+      try { list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]; } catch (e) { /* English */ }
+      for (const l of list) { const c = languageCode(l); if (c) return c; }
+      return 'en';
+    }
+    // cities.js: 'country/city': [lat, lon, time zone index, English name, {other languages}]
+    const cityName = city => (city[4] && city[4][systemLanguage()]) || city[3];
+
+    // City pages, imahora.com/italy/rome/ (or /it/italy/rome/): the place comes from cities.js.
+    function cityFromPath(pathname) {
+      const parts = pathname.split('/').filter(Boolean).map(p => { try { return decodeURIComponent(p).toLowerCase(); } catch (e) { return p.toLowerCase(); } });
+      if (parts[parts.length - 1] === 'index.html') parts.pop();
+      if (parts.length === 3 && LANGUAGES.includes(parts[0])) parts.shift();
+      return parts.length === 2 && Object.prototype.hasOwnProperty.call(CITIES.cities, parts.join('/')) ? CITIES.cities[parts.join('/')] : null;
+    }
+    // The address behind «enter» names the city in the page's language (name=Roma): on a city's own
+    // coordinates that name follows the system language too. Any other name is kept as written.
+    function cityAt(lat, lon, name) {
+      for (const key in CITIES.cities) {
+        const c = CITIES.cities[key];
+        if (Math.abs(c[0] - lat) < 1e-4 && Math.abs(c[1] - lon) < 1e-4 &&
+            (c[3] === name || (c[4] && Object.values(c[4]).includes(name)))) return c;
+      }
+      return null;
+    }
+
     function placeParams(text) {
       text = String(text || '').trim();
       if (!text) return null;
@@ -33,14 +77,23 @@
       try { url = new URL(/^[a-z]+:\/\//i.test(text) ? text : 'https://' + text); } catch (e) { return null; }
       if (!/(^|\.)imahora\.com$/i.test(url.hostname)) return null;
       const out = new URLSearchParams();
+      const city = url.searchParams.has('lat') ? null : cityFromPath(url.pathname);
+      if (city) {
+        out.set('lat', city[0]); out.set('lon', city[1]);
+        if (CITIES.zones[city[2]]) out.set('tz', CITIES.zones[city[2]]);
+        out.set('name', cityName(city));
+        return out;
+      }
       for (const key of PLACE_KEYS) {
         const value = url.searchParams.get(key);
         if (value) out.set(key, value.slice(0, 80));
       }
       const lat = parseFloat(out.get('lat')), lon = parseFloat(out.get('lon'));
-      return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? out : null;
+      if (!(Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+      const known = out.has('name') ? cityAt(lat, lon, out.get('name')) : null;
+      if (known) out.set('name', cityName(known));
+      return out;
     }
-
     function address() {
       const query = placeParams(settings.place) || new URLSearchParams();
       const clock = CLOCKS[settings.clock] || '';
@@ -48,22 +101,32 @@
       const own = query.toString();
       return BASE + '?' + (own ? own + '&' : '') + SOURCE;
     }
-
     let shown = '', timer = 0;
-    function show() {
-      const next = address();
-      if (next !== shown) { shown = next; sky.src = next; }
-    }
-    // The text box sends every key stroke: wait until the typing stops.
+    function show() { const next = address(); if (next !== shown) { shown = next; sky.src = next; } }
     function showSoon(ms) { clearTimeout(timer); timer = setTimeout(show, ms); }
 
-    // Called by Lively once per setting when the wallpaper starts, then at every change.
+    // Lively lays the wallpaper under the whole screen, taskbar included: the sky keeps to the rest of it,
+    // so the place and the sunrise line at the bottom are not hidden. The strip under the taskbar stays dark.
+    function fitWorkArea() {
+      const s = window.screen, inset = { top: 0, right: 0, bottom: 0, left: 0 };
+      const whole = Math.abs(window.innerWidth - s.width) <= 2 && Math.abs(window.innerHeight - s.height) <= 2;
+      if (whole) {
+        const dh = s.height - s.availHeight, dw = s.width - s.availWidth;
+        const top = s.availTop - (Number.isFinite(s.top) ? s.top : window.screenY);      // taskbar on top: top = dh
+        const left = s.availLeft - (Number.isFinite(s.left) ? s.left : window.screenX);
+        if (dh > 0 && dh < s.height / 5) inset[Math.abs(top - dh) <= 1 ? 'top' : 'bottom'] = dh;
+        if (dw > 0 && dw < s.width / 5) inset[Math.abs(left - dw) <= 1 ? 'left' : 'right'] = dw;
+      }
+      for (const side in inset) document.documentElement.style.setProperty('--' + side, inset[side] + 'px');
+    }
+    window.addEventListener('resize', fitWorkArea);
+    setInterval(fitWorkArea, 30000);                 // the taskbar can change size or hide without a resize
+    fitWorkArea();
+
     window.livelyPropertyListener = function (name, value) {
       if (name === 'place') { settings.place = value; showSoon(800); }
       else if (name === 'clock') { settings.clock = Number(value) || 0; showSoon(100); }
     };
-
-    // Outside Lively (a browser), or if Lively sends nothing: the defaults.
     showSoon(400);
   </script>
 </body>

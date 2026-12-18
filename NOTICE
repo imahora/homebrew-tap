@@ -14,3 +14,6 @@ Changes made by imahora (December 2026), also noted at the top of each changed f
 - IMHWebViewPrivate.h/.m (from WKWebViewPrivate.h/.m): method prefix changed.
 - IMHOptionsSheet.h/.m: new, the Options sheet built in code instead of ConfigureSheet.xib.
 - Info.plist: new bundle identifier, name and address.
+
+The Lively wallpaper's list of city pages (lively/cities.js) uses coordinates from GeoNames
+(https://www.geonames.org/), licensed under the Creative Commons Attribution 4.0 License.
